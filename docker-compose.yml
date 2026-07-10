@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+ nginx:
+  image: nginx:alpine
+  container_name: nginxproxy
+  ports:
+   - "80:80"
+  volumes:
+  - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  - /abdo/media_storage:/app/media:ro
+  networks:
+   - frontend-network
+  depends_on:
+   - nodeapi
+  restart: always
+ nodeapi:
+  build: ./node-api
+  container_name: mynodeapi
+  user : "1001:1001"
+  environment:
+   - MONGO_URI=mongodb://mongo_db:27017/prod_db 
+  volumes:
+   - /abdo/media_storage:/app/media:rw
+  networks:
+      - frontend-network
+      - backend-network
+  depends_on:
+      - mongo_db
+ python:
+    build: ./python
+    container_name: python
+    user: "1001:1001"
+    volumes:
+      - /abdo/media_storage:/app/media:rw
+    networks:
+      - backend-network
+    depends_on:
+      - mongo_db
+
+ mongo_db:
+    image: mongo:latest
+    container_name: mongo_db
+    volumes:
+      - /abdo/mongo_data:/data/db
+    networks:
+      - backend-network
+ redis_cache:
+    image: redis:alpine
+    container_name: myredis
+    networks:
+      - backend-network
+    restart: always 
+
+networks:
+  frontend-network:
+    driver: bridge
+  backend-network:
+    driver: bridge
